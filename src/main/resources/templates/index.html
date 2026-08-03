@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Document Hub - SDDE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar-brand {
+            font-weight: 700;
+        }
+        .nav-tabs .nav-link {
+            font-weight: 600;
+            color: #495057;
+        }
+        .nav-tabs .nav-link.active {
+            color: #1e3c72;
+            border-bottom: 3px solid #1e3c72;
+        }
+        .phase-card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            background-color: #fff;
+            margin-bottom: 1.5rem;
+        }
+        .phase-title {
+            background-color: #f1f3f5;
+            padding: 0.75rem 1.25rem;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            font-weight: 700;
+            color: #212529;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .deliverable-item {
+            padding: 0.75rem 1.25rem;
+            border-bottom: 1px solid #f1f3f5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background-color 0.2s;
+        }
+        .deliverable-item:hover {
+            background-color: #f8f9fa;
+        }
+        .deliverable-item:last-child {
+            border-bottom: none;
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.35em 0.65em;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/}" th:text="${appName}">Software Development Document Environment</a>
+        <button class="navbar-toggler" type="type" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/}">Document Workspace</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAuthority('CHECKER') or hasAuthority('ADMIN')">
+                    <a class="nav-link" th:href="@{/checker}">Approvals Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/reports}">Reports Hub</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAuthority('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin}">System Administration</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center text-white me-3">
+                <span class="badge bg-secondary me-2" th:text="${role}">MAKER</span>
+                <span>Welcome, <strong th:text="${username}">User</strong></span>
+            </div>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Sign Out</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-md-5">
+
+    <!-- Alert / Toast Messages -->
+    <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${param.success}">Operation successful!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${param.error}">An error occurred.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- App Code Filtering & Creator row -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h5 class="m-0 text-dark fw-bold">Active Workspace Context</h5>
+                <p class="m-0 text-muted small">Viewing deliverables tagged under the current 3-character Application Code</p>
+            </div>
+            <div class="d-flex gap-2">
+                <!-- Dropdown selection -->
+                <form th:action="@{/}" method="get" class="d-flex align-items-center gap-2">
+                    <label for="appCode" class="form-label mb-0 fw-bold text-secondary">App Code:</label>
+                    <select id="appCodeSelect" name="appCode" class="form-select form-select-sm" style="width: 120px;" onchange="this.form.submit()">
+                        <option th:each="code : ${appCodes}" th:value="${code}" th:text="${code}" th:selected="${code == appCode}"></option>
+                    </select>
+                </form>
+
+                <!-- Enter a new code -->
+                <form th:action="@{/}" method="get" class="d-flex gap-2">
+                    <input type="text" name="appCode" class="form-control form-control-sm" style="width: 100px;" placeholder="New Code..." maxlength="3" required>
+                    <button type="submit" class="btn btn-primary btn-sm">Change Context</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Document phases list (Left Column) -->
+        <div class="col-lg-7">
+
+            <div class="card border-0 shadow-sm p-3 mb-4">
+                <h5 class="fw-bold mb-3 text-primary">Phased Project Deliverables Matrix</h5>
+                <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="pills-p1-tab" data-bs-toggle="pill" data-bs-target="#pills-p1" type="button">Initiation</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p2-tab" data-bs-toggle="pill" data-bs-target="#pills-p2" type="button">Planning</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p3-tab" data-bs-toggle="pill" data-bs-target="#pills-p3" type="button">Execution</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p4-tab" data-bs-toggle="pill" data-bs-target="#pills-p4" type="button">Control</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p5-tab" data-bs-toggle="pill" data-bs-target="#pills-p5" type="button">Closing</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p6-tab" data-bs-toggle="pill" data-bs-target="#pills-p6" type="button">Deployment</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pills-p7-tab" data-bs-toggle="pill" data-bs-target="#pills-p7" type="button">Maintenance</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pills-tabContent">
+                    <!-- Dynamic rendering of phase tabs and deliverables -->
+                    <div th:each="phaseEntry, iterStat : ${phases}"
+                         th:classappend="${iterStat.index == 0} ? 'show active' : ''"
+                         class="tab-pane fade"
+                         th:id="'pills-p' + ${iterStat.count}"
+                         role="tabpanel">
+
+                        <div class="phase-card">
+                            <div class="phase-title" th:text="${phaseEntry.key}">Phase Name</div>
+                            <div class="card-body p-0">
+                                <div th:each="item : ${phaseEntry.value}" class="deliverable-item">
+                                    <div>
+                                        <span class="badge bg-primary me-2" th:text="${item.docId}">P101</span>
+                                        <strong th:text="${item.title}">Project Charter</strong>
+                                        <div class="text-muted small mt-1" th:text="${item.description}">Description</div>
+                                        <div th:if="${item.hasFile}" class="text-success small mt-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" class="bi bi-file-earmark-check-fill me-1" viewBox="0 0 16 16">
+                                                <path d="M9.293 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.707A1 1 0 0 0 13.707 4L10 .293A1 1 0 0 0 9.293 0M9.5 3.5v-2l3 3h-2a1 1 0 0 1-1-1m1.354 4.354-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 9.793l2.646-2.647a.5.5 0 0 1 .708 0"/>
+                                            </svg>
+                                            <span th:text="${item.filename}">File.pdf</span> (v<span th:text="${item.version}">1.0</span>)
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <!-- Document Status badge -->
+                                        <span class="badge status-badge mb-2 d-block text-center"
+                                              th:classappend="${item.status == 'APPROVED' ? 'bg-success' : (item.status == 'PENDING_APPROVAL' ? 'bg-warning text-dark' : (item.status == 'REJECTED' ? 'bg-danger' : 'bg-secondary'))}"
+                                              th:text="${item.status}">Approved</span>
+
+                                        <!-- Actions -->
+                                        <a th:href="@{/(appCode=${appCode},selectedDocId=${item.docId})}" class="btn btn-outline-primary btn-sm w-100">Select & Configure</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Detail workspace & History (Right Column) -->
+        <div class="col-lg-5">
+
+            <div th:if="${selectedDocId == null}" class="card border-0 shadow-sm p-4 text-center">
+                <div class="text-muted py-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-folder-symlink-fill text-black-50 mb-3" viewBox="0 0 16 16">
+                        <path d="M13.81 3H9.828a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 6.172 1H2.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2M9.25 12V9.5H6.5V12H5V8.5a.5.5 0 0 1 .5-.5h3.75V5.5L13 9z"/>
+                    </svg>
+                    <h4>Select a Deliverable</h4>
+                    <p class="small">Click 'Select & Configure' on any phase deliverable from the left panel to upload files, modify metadata, or view history and audit statuses.</p>
+                </div>
+            </div>
+
+            <div th:if="${selectedDocId != null}" class="card border-0 shadow-sm p-4 mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                    <div>
+                        <span class="badge bg-primary text-uppercase" th:text="${selectedDocId}">P101</span>
+                        <h4 class="m-0 fw-bold mt-1 text-dark" th:text="${selectedDoc != null ? selectedDoc.title : 'Configure Deliverable'}">Project Charter</h4>
+                    </div>
+                    <a th:href="@{/(appCode=${appCode})}" class="btn-close"></a>
+                </div>
+
+                <!-- Custom/Configurable Upload Details -->
+                <form th:action="@{/document/upload}" method="post" enctype="multipart/form-data" class="mb-4">
+                    <input type="hidden" name="docId" th:value="${selectedDocId}">
+                    <input type="hidden" name="appCode" th:value="${appCode}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Application Code (Configured/Tagged)</label>
+                        <input type="text" class="form-control form-control-sm bg-light" th:value="${appCode}" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="version" class="form-label fw-bold">Version Number</label>
+                        <input type="text" class="form-control form-control-sm" id="version" name="version" placeholder="e.g. 1.0, 1.1, 2.0" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-bold">Deliverable Custom Description</label>
+                        <textarea class="form-control form-control-sm" id="description" name="description" rows="3" placeholder="Provide configurable description here..." required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="file" class="form-label fw-bold">Upload New Artifact (Excel, Word, PowerPoint, XML, Any)</label>
+                        <input type="file" class="form-control form-control-sm" id="file" name="file" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 btn-sm">Submit Deliverable (as Maker)</button>
+                </form>
+
+                <!-- Processed History & Versions Section -->
+                <div class="border-top pt-3">
+                    <h5 class="fw-bold text-secondary mb-3">Version History & Sections</h5>
+
+                    <div th:if="${docHistory == null || docHistory.isEmpty()}" class="alert alert-light text-center py-4">
+                        No prior historical versions have been processed or submitted for this context.
+                    </div>
+
+                    <div th:each="hist : ${docHistory}" class="card mb-3 border-light bg-light">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="badge bg-dark">Version <span th:text="${hist.versionNum}">1.0</span></span>
+                                <span class="badge"
+                                      th:classappend="${hist.status == 'APPROVED' ? 'bg-success' : (hist.status == 'PENDING_APPROVAL' ? 'bg-warning text-dark' : 'bg-danger')}"
+                                      th:text="${hist.status}">APPROVED</span>
+                            </div>
+                            <h6 class="mt-2 mb-1 fw-bold text-dark" th:text="${hist.filename}">ProjectCharter.docx</h6>
+
+                            <table class="table table-sm table-borderless small m-0 mt-2">
+                                <tr>
+                                    <td class="text-muted py-1" style="width: 100px;">Document Code:</td>
+                                    <td class="fw-semibold py-1" th:text="${hist.docCode}">CODE-P101-1234</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted py-1">Maker / Author:</td>
+                                    <td class="fw-semibold py-1" th:text="${hist.makerUsername}">maker</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted py-1">Date Submitted:</td>
+                                    <td class="fw-semibold py-1" th:text="${#temporals.format(hist.submittedAt, 'yyyy-MM-dd HH:mm')}">2026-08-02 12:00</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted py-1">Description:</td>
+                                    <td class="fw-semibold py-1" th:text="${hist.description}">Configured description</td>
+                                </tr>
+                                <tr th:if="${hist.checkerUsername != null}">
+                                    <td class="text-muted py-1">Approver:</td>
+                                    <td class="fw-semibold py-1" th:text="${hist.checkerUsername}">checker</td>
+                                </tr>
+                                <tr th:if="${hist.checkerComments != null && !hist.checkerComments.isEmpty()}">
+                                    <td class="text-muted py-1">Approver Note:</td>
+                                    <td class="fw-semibold text-danger py-1" th:text="${hist.checkerComments}">Approver comments</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

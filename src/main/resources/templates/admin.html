@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>System Administration - SDDE</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Header Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/}" th:text="${appName}">Software Development Document Environment</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">Document Workspace</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/checker}">Approvals Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/reports}">Reports Hub</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/admin}">System Administration</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center text-white me-3">
+                <span class="badge bg-danger me-2">ADMIN</span>
+                <span>Welcome, <strong th:text="${username}">User</strong></span>
+            </div>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Sign Out</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <!-- Messages -->
+    <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${param.success}">Operation successful!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${param.error}">An error occurred.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row">
+        <!-- Configuration settings (Left Column) -->
+        <div class="col-lg-6">
+
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-primary mb-3">Global Configuration Suite</h5>
+
+                <form th:action="@{/admin/config/update}" method="post">
+                    <div class="mb-3">
+                        <label for="appName" class="form-label small fw-bold">Application Name</label>
+                        <input type="text" class="form-control form-control-sm" id="appName" name="appName" th:value="${appName}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="authMode" class="form-label small fw-bold">Authentication Mode</label>
+                        <select class="form-select form-select-sm" id="authMode" name="authMode" required>
+                            <option value="DATABASE" th:selected="${authMode == 'DATABASE'}">Local Database (Standard BCrypt)</option>
+                            <option value="LDAP" th:selected="${authMode == 'LDAP'}">Windows Active Directory (LDAP Auth)</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="ldapUrl" class="form-label small fw-bold">LDAP URL</label>
+                            <input type="text" class="form-control form-control-sm" id="ldapUrl" name="ldapUrl" th:value="${ldapUrl}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ldapDomain" class="form-label small fw-bold">Active Directory Domain</label>
+                            <input type="text" class="form-control form-control-sm" id="ldapDomain" name="ldapDomain" th:value="${ldapDomain}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="pickupFolder" class="form-label small fw-bold">File Pickup Folder Name</label>
+                        <input type="text" class="form-control form-control-sm" id="pickupFolder" name="pickupFolder" th:value="${pickupFolder}" required>
+                        <div class="form-text small">System checks this local directory to auto-import matching project deliverables.</div>
+                    </div>
+
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="mfaEnabled" name="mfaEnabled" value="true" th:checked="${mfaEnabled == 'true'}">
+                        <label class="form-check-label small fw-semibold" for="mfaEnabled">Enable SMS or Email Multi-Factor Authentication (MFA)</label>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" id="notificationsEnabled" name="notificationsEnabled" value="true" th:checked="${notificationsEnabled == 'true'}">
+                        <label class="form-check-label small fw-semibold" for="notificationsEnabled">Notify Checker via SMS/Email on New Submissions</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Update Configurations</button>
+                </form>
+            </div>
+
+            <!-- Upload Deliverable Templates (Separate option available for Admin Users) -->
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-dark mb-1">Deliverable Templates Manager</h5>
+                <p class="text-muted small">Only administrators have access to upload baseline guidelines/templates into system store.</p>
+
+                <form th:action="@{/admin/template/upload}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="templateFile" class="form-label small fw-bold">Select Template File</label>
+                        <input type="file" class="form-control form-control-sm" id="templateFile" name="templateFile" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-dark btn-sm w-100 fw-bold">Publish Template</button>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- User Accounts maintenance & Log (Right Column) -->
+        <div class="col-lg-6">
+
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-primary mb-3">User Management Registry</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle small">
+                        <thead>
+                            <tr class="table-light">
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="user : ${users}">
+                                <td th:text="${user.username}">Username</td>
+                                <td th:text="${user.role}">Role</td>
+                                <td>
+                                    <span th:if="${user.locked}" class="badge bg-danger">Locked</span>
+                                    <span th:if="${!user.locked}" class="badge bg-success">Active</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <!-- Lock/Unlock toggler -->
+                                        <form th:if="${!user.locked}" th:action="@{/admin/user/lock}" method="post" class="d-inline">
+                                            <input type="hidden" name="targetUser" th:value="${user.username}">
+                                            <button type="submit" class="btn btn-outline-danger btn-xs py-0 px-1" style="font-size:0.7rem;">Lock</button>
+                                        </form>
+                                        <form th:if="${user.locked}" th:action="@{/admin/user/unlock}" method="post" class="d-inline">
+                                            <input type="hidden" name="targetUser" th:value="${user.username}">
+                                            <button type="submit" class="btn btn-outline-success btn-xs py-0 px-1" style="font-size:0.7rem;">Unlock</button>
+                                        </form>
+
+                                        <!-- Password Reset -->
+                                        <button class="btn btn-outline-primary btn-xs py-0 px-1" style="font-size:0.7rem;"
+                                                th:onclick="'document.getElementById(\'reset-' + ${user.username} + '\').style.display = \'block\''">
+                                            Reset
+                                        </button>
+                                    </div>
+
+                                    <!-- Hidden instant form for password reset -->
+                                    <div th:id="'reset-' + ${user.username}" style="display:none;" class="mt-2 bg-white p-2 border rounded">
+                                        <form th:action="@{/admin/user/reset-password}" method="post" class="d-flex gap-1">
+                                            <input type="hidden" name="targetUser" th:value="${user.username}">
+                                            <input type="password" name="newPassword" class="form-control form-control-sm py-0" style="font-size:0.75rem;" placeholder="New password" required>
+                                            <button type="submit" class="btn btn-primary btn-sm py-0">Save</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Audit Logs -->
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold text-secondary mb-3">System Security Audit Logs</h5>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table table-sm table-striped small m-0" style="font-size: 0.75rem;">
+                        <thead>
+                            <tr class="table-dark">
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="log : ${auditLogs}">
+                                <td th:text="${log.username}">user</td>
+                                <td th:text="${log.actionType}">LOGIN</td>
+                                <td th:text="${log.details}">Success</td>
+                                <td th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">Time</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
