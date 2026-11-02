@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/data/sddedb;DB_CLOSE_ON_EXIT=FALSE
+    volumes:
+      - database:/data
+      - pickup:/app/documents-pickup
+      - documents:/app/documents-storage
+    restart: unless-stopped
+
+volumes:
+  database:
+  pickup:
+  documents:

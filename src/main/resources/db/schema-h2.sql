@@ -46,17 +46,35 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 -- Seed configuration
-INSERT INTO system_config (config_key, config_value, description) VALUES
-('application_name', 'Software Development Document Environment', 'The configured name of this application'),
-('auth_mode', 'DATABASE', 'Auth mode: DATABASE or LDAP'),
-('ldap_url', 'ldap://localhost:389', 'LDAP Active Directory URL'),
-('ldap_domain', 'cth.com', 'LDAP Active Directory Domain'),
-('pickup_folder', 'documents-pickup', 'Configurable folder for system to auto-pickup documents'),
-('mfa_enabled', 'false', 'Enable SMS or Email MFA (demo mode)'),
-('notifications_enabled', 'false', 'Enable SMS or Email notifications for approvers');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'application_name', 'Software Development Document Environment', 'The configured name of this application'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'application_name');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'auth_mode', 'DATABASE', 'Auth mode: DATABASE or LDAP'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'auth_mode');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'ldap_url', 'ldap://localhost:389', 'LDAP Active Directory URL'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'ldap_url');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'ldap_domain', 'cth.com', 'LDAP Active Directory Domain'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'ldap_domain');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'pickup_folder', 'documents-pickup', 'Configurable folder for system to auto-pickup documents'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'pickup_folder');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'mfa_enabled', 'false', 'Enable SMS or Email MFA (demo mode)'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'mfa_enabled');
+INSERT INTO system_config (config_key, config_value, description)
+SELECT 'notifications_enabled', 'false', 'Enable SMS or Email notifications for approvers'
+WHERE NOT EXISTS (SELECT 1 FROM system_config WHERE config_key = 'notifications_enabled');
 
 -- Seed default users: admin/admin123 and maker/maker123 and checker/checker123
-INSERT INTO sdm_users (username, password, role, is_locked, failed_login_attempts, password_updated_at, is_enabled) VALUES
-('admin', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27gX2W7g/LgU4S', 'ADMIN', false, 0, CURRENT_TIMESTAMP, true),
-('maker', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27gX2W7g/LgU4S', 'MAKER', false, 0, CURRENT_TIMESTAMP, true),
-('checker', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27gX2W7g/LgU4S', 'CHECKER', false, 0, CURRENT_TIMESTAMP, true);
+INSERT INTO sdm_users (username, password, role, is_locked, failed_login_attempts, password_updated_at, is_enabled)
+SELECT 'admin', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27gX2W7g/LgU4S', 'ADMIN', false, 0, CURRENT_TIMESTAMP, true
+WHERE NOT EXISTS (SELECT 1 FROM sdm_users WHERE username = 'admin');
+INSERT INTO sdm_users (username, password, role, is_locked, failed_login_attempts, password_updated_at, is_enabled)
+SELECT 'maker', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27gX2W7g/LgU4S', 'MAKER', false, 0, CURRENT_TIMESTAMP, true
+WHERE NOT EXISTS (SELECT 1 FROM sdm_users WHERE username = 'maker');
+INSERT INTO sdm_users (username, password, role, is_locked, failed_login_attempts, password_updated_at, is_enabled)
+SELECT 'checker', '$2a$10$tZ92r6Ysh3m2eI31KstH2uYvXkIu6F7IisR4kGZ27g/LgU4S', 'CHECKER', false, 0, CURRENT_TIMESTAMP, true
+WHERE NOT EXISTS (SELECT 1 FROM sdm_users WHERE username = 'checker');

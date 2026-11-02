@@ -1,0 +1,7 @@
+.git
+.idea
+.vscode
+target
+documents-pickup
+documents-storage
+spring_boot.log

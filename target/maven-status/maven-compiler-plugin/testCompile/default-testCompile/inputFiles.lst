@@ -1,3 +1,3 @@
-/app/src/test/java/com/cth/sdm/ApprovalWorkflowTest.java
-/app/src/test/java/com/cth/sdm/AuthenticationConfigTest.java
-/app/src/test/java/com/cth/sdm/FilePickupSchedulerTest.java
+/workspaces/Sdm11/src/test/java/com/cth/sdm/ApprovalWorkflowTest.java
+/workspaces/Sdm11/src/test/java/com/cth/sdm/AuthenticationConfigTest.java
+/workspaces/Sdm11/src/test/java/com/cth/sdm/FilePickupSchedulerTest.java
